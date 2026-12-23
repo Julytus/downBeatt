@@ -10,12 +10,16 @@ Cửa hàng LUT chỉnh màu cho người làm video. Người dùng xem trướ
 
 | Phần | Trạng thái |
 |---|---|
-| Trang chủ `/`: hero, nhà sáng tạo, colorist, ghép ảnh LUT phổ biến, tìm màu bằng lời, băng tính năng, bảng giá rút gọn, FAQ | Xong, dữ liệu giả; tài liệu ở [docs/chuc-nang/trang-chu.md](docs/chuc-nang/trang-chu.md) |
-| Giao diện cửa hàng: kho LUT, chi tiết, danh mục, tìm kiếm, bảng giá, đăng ký/đăng nhập, nâng cấp, thanh toán | Xong, chạy bằng **dữ liệu giả** trong `frontend/src/lib/mock` (chưa gọi API) |
-| Đăng nhập trang quản trị `/login` → `/admin` | Xong, chạy với backend thật (JWT + refresh token lưu MySQL; đã bỏ quên mật khẩu qua email) |
-| Trang quản trị (quản lý LUT, đơn hàng, gói) | Mới có khung, chức năng làm theo từng lát trong `plan/` |
-| Thanh toán payOS | Chưa nối; hộp thoại thanh toán hiện là bản giả lập |
-| CSDL và API cho cửa hàng | Đã thiết kế ở [plan/thiet-ke-tong-quat.md](plan/thiet-ke-tong-quat.md), chưa làm |
+| Kho LUT, chi tiết, tìm kiếm, danh mục, bộ sưu tập | Xong, dữ liệu thật từ backend |
+| Tài khoản khách, sở thích màu, gói của tôi | Xong; chưa có quên mật khẩu và đăng nhập mạng xã hội |
+| Gói Miễn phí / Pro / Studio, thanh toán payOS | Xong; payOS là chuyển khoản từng lần, không tự trừ tiền. Gói Studio chưa có phần thành viên nhóm |
+| Tải LUT có kiểm quyền, link ký sẵn 5 phút | Xong |
+| Hệ gợi ý theo nội dung + bộ đánh giá offline | Xong, đánh giá trên dữ liệu mô phỏng |
+| Quản trị: LUT, đặc trưng màu, tài khoản, phân quyền, bảng số liệu, gợi ý | Xong |
+| Quản trị: danh mục, tác giả, gói, đơn hàng | Chưa làm |
+| Plugin cho phần mềm dựng phim | Chưa làm |
+
+Video demo luồng khách (khoảng 45 giây, bước trả tiền là giả lập): [docs/video/demo-downbeat.mp4](docs/video/demo-downbeat.mp4)
 
 ## Giao diện
 
@@ -97,15 +101,16 @@ backend/            Spring Boot, nhiều module Maven
   entity/           Lớp sinh từ CSDL (jOOQ codegen)
   base/             Hạ tầng dùng chung: repository, xử lý lỗi, phân quyền
   authenticate/     Đăng nhập, refresh token (bảng MySQL), đếm đăng nhập sai (bộ nhớ)
-  business/         Nghiệp vụ cửa hàng (chưa có)
+  business/         Nghiệp vụ cửa hàng: LUT, gói, thanh toán, bộ sưu tập, gợi ý, đánh giá
   app/              Điểm khởi chạy, cấu hình, migration Flyway (src/main/resources/db)
 frontend/
   src/routes/       Trang theo file (TanStack Router): index (trang chủ), _shop/luts, _plain/pricing, _auth/login, admin
   src/components/   shop/ (cửa hàng, trang chủ ở shop/home), admin/ (quản trị), ui/ (shadcn)
-  src/lib/mock/     Dữ liệu và API giả của cửa hàng, cùng chữ ký với API thật sau này
+  tests/e2e/        Test Playwright
 plan/               Thiết kế tổng quát + plan từng chức năng
 docs/               Tài liệu chức năng, ảnh chụp giao diện
-scripts/ai/         Script hỗ trợ (restart backend, chụp ảnh README)
+scripts/ai/         Script hỗ trợ (restart backend, chụp ảnh README, quay video demo)
+tools/              Dựng dữ liệu mẫu, chạy lại số liệu đánh giá và đo hiệu năng
 ```
 
 ## Chạy trên máy
@@ -120,15 +125,17 @@ cp frontend/.env.example frontend/.env
 # 2. MySQL, MinIO
 docker compose -f docker-compose.local.yml --env-file backend/.env up -d
 
-# 3. Backend: http://localhost:9500/api (Flyway tự tạo bảng và tài khoản mẫu)
-cd backend && mvn -q -DskipTests package && java -jar app/target/aeoc-backend.jar
-#    hoặc trên Windows / Git Bash: sh scripts/ai/backend-restart.sh
+# 3. Backend: http://localhost:9500/api
+#    Flyway tự tạo bảng, dữ liệu mẫu (36 LUT) và tài khoản; file mẫu tự nạp lên MinIO.
+#    Lần đầu CSDL còn trống nên phải bỏ qua bước sinh mã jOOQ (mã sinh sẵn đã có trong repo).
+cd backend && mvn -q -DskipTests -Djooq.codegen.skip=true package && java -jar app/target/aeoc-backend.jar
+#    Các lần sau trên Windows / Git Bash: sh scripts/ai/backend-restart.sh
 
 # 4. Frontend: http://localhost:4500
 cd frontend && pnpm install && pnpm dev
 ```
 
-Chỉ xem trang chủ và giao diện cửa hàng thì bước 4 là đủ, vì cửa hàng đang chạy bằng dữ liệu giả.
+Muốn tạo đơn thanh toán thì điền `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` trong `backend/.env` (lấy ở my.payos.vn). Không có khoá thì các phần khác vẫn chạy.
 
 Các địa chỉ khác khi chạy local:
 
@@ -144,22 +151,31 @@ Các địa chỉ khác khi chạy local:
 |---|---|---|---|
 | Quản trị `/login` | `admin@downbeat.local` | `Admin@123` | Toàn quyền |
 | Quản trị `/login` | `noaccess@downbeat.local` | `Admin@123` | Không có quyền nào |
-| Cửa hàng (nút Đăng nhập) | `free@downbeat.local` | `Admin@123` | Gói Miễn phí, dữ liệu giả |
-| Cửa hàng (nút Đăng nhập) | `pro@downbeat.local` | `Admin@123` | Gói Pro, tải được LUT ★ |
+| Cửa hàng (nút Đăng nhập) | `free@downbeat.local` | `Admin@123` | Gói Miễn phí |
 
-Tài khoản cửa hàng và tài khoản quản trị là hai hệ riêng: tài khoản cửa hàng hiện chỉ lưu trong trình duyệt (localStorage) cho bản demo.
+Các tài khoản này chỉ có ở môi trường local (`db/seed`).
 
 ## Kiểm tra chất lượng
 
 ```bash
 cd frontend && pnpm build && pnpm lint
-cd frontend && pnpm test:e2e                       # Playwright, cần dev server :4500 (và backend cho auth.spec)
+cd frontend && pnpm test:e2e                       # Playwright, cần backend :9500, MySQL, MinIO và khoá payOS
 cd backend  && mvn -q "-Djooq.codegen.skip=true" test
 ```
 
 Bộ E2E của cửa hàng chạy trên 4 cỡ màn hình × 2 giao diện sáng/tối, kiểm tra luồng tải LUT, đăng ký, nâng cấp, thanh toán, và quét lỗi truy cập bằng axe (độ tương phản, cỡ vùng bấm tối thiểu 24px…).
 
-Mã test (`frontend/tests/`, `backend/**/src/test/`) đang nằm trong `.gitignore` nên chỉ có trên máy phát triển.
+Chạy lại số liệu đánh giá gợi ý và hiệu năng trong báo cáo: [tools/danh-gia/README.md](tools/danh-gia/README.md).
+
+## Nguồn tài nguyên
+
+| Tài nguyên | Nguồn, giấy phép |
+|---|---|
+| 38 ảnh gốc của LUT mẫu | Lorem Picsum, ảnh lấy từ Unsplash ([Unsplash License](https://unsplash.com/license)) |
+| 2 video xem trước | Kho mdn/interactive-examples, thư mục `cc0-videos` (kho dùng CC0 1.0) |
+| 38 file `.cube` | Tự sinh bằng mã của dự án, không lấy LUT của bên khác |
+
+Dự án có dùng công cụ AI làm một phần mã, test và tài liệu; quy trình ghi ở [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md) và `plan/`.
 
 ## Tài liệu
 

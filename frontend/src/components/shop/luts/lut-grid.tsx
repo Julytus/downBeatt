@@ -58,7 +58,7 @@ export function LutGrid({
   useEffect(() => {
     const el = sentinelRef.current;
     if (!autoLoad || !hasNextPage || isFetchingNextPage || !el) return;
-    const io = new IntersectionObserver((entries) => entries[0]?.isIntersecting && onLoadMore(), {
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && onLoadMore(), {
       rootMargin: "400px 0px"
     });
     io.observe(el);

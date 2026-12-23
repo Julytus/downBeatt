@@ -27,11 +27,7 @@ deploy/mysql/server-init/*.sql
 **/target/
 *.jar
 
-# ============ Test (không đưa lên git) ============
-# Mã test backend (JUnit) ở mọi module
-backend/**/src/test/
-# Test E2E Playwright + kết quả chạy test
-frontend/tests/
+# ============ Kết quả chạy test (mã test thì có commit) ============
 **/test-results/
 **/playwright-report/
 **/blob-report/

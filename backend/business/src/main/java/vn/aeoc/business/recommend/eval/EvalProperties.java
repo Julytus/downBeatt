@@ -4,6 +4,8 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import vn.aeoc.business.recommend.eval.sim.UserSimulator;
+
 import java.util.*;
 
 @Data
@@ -36,6 +38,14 @@ public class EvalProperties {
     private List<Integer> coldUserEvents = new ArrayList<>(List.of(0, 1, 3, 5));
     private int bootstrap = 1000;
     private double alpha = 0.05;
+    /** Trong 24 LUT hiện ra mỗi phiên mô phỏng, số LUT lấy từ danh sách phổ biến (còn lại ngẫu nhiên). */
+    private int simPopularShown = UserSimulator.DEFAULT_POPULAR_SHOWN;
+    /** Hệ số nhân mức chạy theo số đông của người dùng mô phỏng; 0 là tắt hẳn. */
+    private double simPopularityWeight = 1.0;
+    /** false: chỉ in và xuất tệp, không ghi rec_eval_run / rec_eval_test. */
+    private boolean save = true;
+    /** Thư mục xuất CSV (chỉ số từng lần chạy, NDCG từng người); trống là không xuất. */
+    private String exportDir = "";
 
     public Optional<String> validate() {
         if (seeds == null || seeds.isEmpty()) {
@@ -46,6 +56,12 @@ public class EvalProperties {
         }
         if (Double.isNaN(alpha) || alpha < 0.001 || alpha > 0.2) {
             return Optional.of("eval.alpha");
+        }
+        if (simPopularShown < 0 || simPopularShown > UserSimulator.SHOWN_PER_SESSION) {
+            return Optional.of("eval.sim-popular-shown");
+        }
+        if (Double.isNaN(simPopularityWeight) || simPopularityWeight < 0 || simPopularityWeight > 5) {
+            return Optional.of("eval.sim-popularity-weight");
         }
         if (luts < 40 || luts > 2000) {
             return Optional.of("eval.luts");

@@ -21,6 +21,9 @@ public class UserSimulator {
             0.06  // den-trang
     };
 
+    public static final int SHOWN_PER_SESSION = 24;
+    public static final int DEFAULT_POPULAR_SHOWN = 12;
+
     private record UserData(
             int id,
             List<String> preferredStyles,
@@ -39,6 +42,15 @@ public class UserSimulator {
     ) {}
 
     public static SimDataset simulate(List<Lut> luts, LutVectorIndex ix, int n, long seed, SplittableRandom rng) {
+        return simulate(luts, ix, n, seed, rng, DEFAULT_POPULAR_SHOWN, 1.0);
+    }
+
+    /**
+     * @param popularShown     số LUT phổ biến trong 24 LUT hiện ra mỗi phiên, phần còn lại rút ngẫu nhiên
+     * @param popularityWeight hệ số nhân beta_u (mức chạy theo số đông)
+     */
+    public static SimDataset simulate(List<Lut> luts, LutVectorIndex ix, int n, long seed, SplittableRandom rng,
+                                      int popularShown, double popularityWeight) {
         SplittableRandom userRng = rng.split();
         SplittableRandom sessionRngRoot = rng.split();
 
@@ -91,7 +103,7 @@ public class UserSimulator {
             }
 
             // beta_u in U[0, 0.5]
-            double beta_u = userRng.nextDouble() * 0.5;
+            double beta_u = userRng.nextDouble() * 0.5 * popularityWeight;
 
             // E_u in U{20..60}
             int e_u = 20 + userRng.nextInt(41);
@@ -177,7 +189,7 @@ public class UserSimulator {
                 continue;
             }
 
-            // Sắp xếp tìm top 12 phổ biến
+            // Sắp xếp tìm nhóm phổ biến nhất
             eligible.sort((a, b) -> {
                 int cmp = Integer.compare(globalDownloads[b.getId()], globalDownloads[a.getId()]);
                 if (cmp != 0) return cmp;
@@ -186,16 +198,16 @@ public class UserSimulator {
                 return Integer.compare(a.getId(), b.getId());
             });
 
-            int popCount = Math.min(12, eligible.size());
-            List<Lut> seen = new ArrayList<>(24);
+            int popCount = Math.min(popularShown, eligible.size());
+            List<Lut> seen = new ArrayList<>(SHOWN_PER_SESSION);
             for (int k = 0; k < popCount; k++) {
                 seen.add(eligible.get(k));
             }
 
-            // 12 LUT ngẫu nhiên khác
+            // Phần còn lại là LUT ngẫu nhiên khác
             if (eligible.size() > popCount) {
                 List<Lut> remaining = new ArrayList<>(eligible.subList(popCount, eligible.size()));
-                int takeRandom = Math.min(12, remaining.size());
+                int takeRandom = Math.min(SHOWN_PER_SESSION - popularShown, remaining.size());
                 for (int r = 0; r < takeRandom; r++) {
                     int pick = r + sRng.nextInt(remaining.size() - r);
                     Lut chosen = remaining.get(pick);

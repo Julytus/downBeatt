@@ -56,7 +56,8 @@ public class EvalRunner {
         LutVectorIndex ix = LutVectorIndex.build(luts, this.recommendProperties);
 
         SplittableRandom simRng = rootRng.split();
-        SimDataset dataset = UserSimulator.simulate(luts, ix, p.getUsers(), seed, simRng);
+        SimDataset dataset = UserSimulator.simulate(luts, ix, p.getUsers(), seed, simRng,
+                p.getSimPopularShown(), p.getSimPopularityWeight());
 
         SplittableRandom tuneRng = rootRng.split();
 
