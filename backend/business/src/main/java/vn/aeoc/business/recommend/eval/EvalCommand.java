@@ -6,6 +6,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import vn.aeoc.business.recommend.eval.stats.EvalCsvExporter;
 import vn.aeoc.business.recommend.eval.stats.EvalReportWriter;
 import vn.aeoc.business.recommend.eval.stats.PairedTests;
 import vn.aeoc.business.recommend.eval.stats.SeedPerUser;
@@ -14,6 +15,7 @@ import vn.aeoc.business.recommend.service.RecEvalRunService;
 import vn.aeoc.entity.data.mysql.recommend.RecEvalRun;
 import vn.aeoc.entity.data.mysql.recommend.RecEvalTest;
 
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -103,7 +105,12 @@ public class EvalCommand implements ApplicationRunner {
                 tests = PairedTests.build(perUsers, evalProperties, batchCode, createdTime);
             }
 
-            recEvalRunService.saveBatch(allRuns, tests);
+            if (evalProperties.isSave()) {
+                recEvalRunService.saveBatch(allRuns, tests);
+            }
+            if (evalProperties.getExportDir() != null && !evalProperties.getExportDir().isBlank()) {
+                EvalCsvExporter.write(Path.of(evalProperties.getExportDir().trim()), allRuns, perUsers);
+            }
 
             double totalBatchSec = (System.currentTimeMillis() - totalBatchStart) / 1000.0;
             int nSeeds = evalProperties.getSeeds().size();

@@ -90,7 +90,7 @@ export function UserPlanCard({ subscription }: { subscription: UserAdminDetail["
           <li>Chu kỳ: {cycleLabel(subscription.cycle)}</li>
           <li>Bắt đầu: {formatPlanDate(subscription.startDate)}</li>
           <li>Hết hạn: {formatPlanDate(subscription.endDate)}</li>
-          <li>Tự gia hạn: {subscription.autoRenew === 0 ? "Đã huỷ" : "Bật"}</li>
+          <li>Nhắc gia hạn: {subscription.autoRenew === 0 ? "Đã tắt" : "Bật"}</li>
         </ul>
       ) : (
         <p className="text-muted-foreground mt-2 text-sm">Chưa có gói trả phí còn hạn.</p>
